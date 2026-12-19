@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# pm2 スタブ (テスト用)。実物の pm2 には触れない。
+# - `pm2 jlist`   : $STUB_DIR/pm2_jlist.json の内容をそのまま出す
+# - `pm2 restart` : 呼び出しを $STUB_DIR/calls.log に記録し、
+#                   $STUB_DIR/pm2_restart_exit (既定 0) の終了コードで終わる
+STUB_DIR="${STUB_DIR:?STUB_DIR is not set}"
+case "${1:-}" in
+  jlist)
+    [ -f "$STUB_DIR/pm2_jlist.json" ] && cat "$STUB_DIR/pm2_jlist.json"
+    ;;
+  restart)
+    echo "pm2 restart $2" >> "$STUB_DIR/calls.log"
+    exit "$(cat "$STUB_DIR/pm2_restart_exit" 2>/dev/null || echo 0)"
+    ;;
+esac
+exit 0

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# ss スタブ (テスト用)。$STUB_DIR/ss_output.txt の内容をそのまま出す。
+STUB_DIR="${STUB_DIR:?STUB_DIR is not set}"
+[ -f "$STUB_DIR/ss_output.txt" ] && cat "$STUB_DIR/ss_output.txt"
+exit 0

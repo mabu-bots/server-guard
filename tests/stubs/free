@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# free スタブ (テスト用)。$STUB_DIR/free_output.txt があればその内容、
+# 無ければ健全な値 (メモリ空き 55%、スワップ 0%) を返す。
+STUB_DIR="${STUB_DIR:?STUB_DIR is not set}"
+if [ -f "$STUB_DIR/free_output.txt" ]; then
+  cat "$STUB_DIR/free_output.txt"
+else
+  printf '               total        used        free      shared  buff/cache   available\n'
+  printf 'Mem:            1000         400         300          10         300         550\n'
+  printf 'Swap:           1000           0        1000\n'
+fi
+exit 0

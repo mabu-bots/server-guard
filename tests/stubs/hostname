@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# hostname スタブ (テスト用)。通知タイトルを環境に依存させない。
+echo testhost
+exit 0

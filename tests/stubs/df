@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# df スタブ (テスト用)。$STUB_DIR/df_output.txt があればその内容、
+# 無ければ健全な使用率 (40%) を返す。
+STUB_DIR="${STUB_DIR:?STUB_DIR is not set}"
+if [ -f "$STUB_DIR/df_output.txt" ]; then
+  cat "$STUB_DIR/df_output.txt"
+else
+  printf 'Filesystem     1024-blocks    Used Available Capacity Mounted on\n'
+  printf '/dev/root         10000000 4000000   6000000      40%% /\n'
+fi
+exit 0
