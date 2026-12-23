@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# ============================================================
-# server-guard スタブテスト
+# 🧪 server-guard スタブテスト
 # pm2 / ss / curl / df / free / hostname をスタブに差し替えて guard.sh を
 # 実際に起動し、状態ファイル・ログ・(スタブ経由の) 投稿内容で挙動を
 # 検証する。ネットワークにも実 pm2 にも触れない。
 #
-# 使い方: ./tests/run_tests.sh   (build.sh からも呼ばれる)
-# ============================================================
+# 🧪 使い方: ./tests/run_tests.sh   (build.sh からも呼ばれる)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -61,9 +59,7 @@ setup_case() {
   export GUARD_HOME="$CASE_DIR/guard"
   export PM2LOG="$CASE_DIR/pm2logs"
   mkdir -p "$STUB_DIR" "$GUARD_HOME" "$PM2LOG"
-  # ------------------------------------------------------------
-  # テスト用の偽 Webhook URL (実在しないドメイン。スタブが受けるだけ)
-  # ------------------------------------------------------------
+  # 🧪 テスト用の偽 Webhook URL (実在しないドメイン。スタブが受けるだけ)
   printf 'https://example.invalid/admin-hook\n' >"$GUARD_HOME/webhook.txt"
 }
 teardown_case() {
@@ -90,9 +86,7 @@ state_field() { # state_field <name> <column> -> state.tsv の値
   awk -F '\t' -v n="$1" -v c="$2" '$1 == n { print $c }' "$GUARD_HOME/state.tsv" 2>/dev/null
 }
 
-# ---------------------------------------
-# S1: 正常時は通知しない (ボードだけ更新)
-# ---------------------------------------
+# 📨 S1: 正常時は通知しない (ボードだけ更新)
 setup_case "healthy run stays silent"
 set_pm2 "$(proc_json alpha 4242 online "$OLD_UPTIME_MS" 52428800)"
 ss_line 4242 >"$STUB_DIR/ss_output.txt"
@@ -104,9 +98,7 @@ assert_not_contains "$GUARD_HOME/guard.log" "events:" "no events logged when hea
 assert_not_contains "$STUB_DIR/calls.log" "pm2 restart" "no restart when healthy"
 teardown_case
 
-# --------------------------------
-# S2: プロセス停止 → 再起動 + 通知
-# --------------------------------
+# 📨 S2: プロセス停止 → 再起動 + 通知
 setup_case "stopped process is restarted and notified"
 set_pm2 "$(proc_json alpha 0 errored "$OLD_UPTIME_MS" 0)"
 : >"$STUB_DIR/ss_output.txt"
@@ -119,9 +111,7 @@ lr="$(state_field alpha 2)"
 ok $? "last restart time recorded in state.tsv"
 teardown_case
 
-# ---------------------------------------------
-# S3: 停止が続いても再通知しない (クールダウン)
-# ---------------------------------------------
+# 📨 S3: 停止が続いても再通知しない (クールダウン)
 setup_case "still-down process does not re-notify during cooldown"
 set_pm2 "$(proc_json alpha 0 errored "$OLD_UPTIME_MS" 0)"
 : >"$STUB_DIR/ss_output.txt"
@@ -133,9 +123,7 @@ assert_eq "$(count_posts "$STUB_DIR/posts.log")" "$posts_after_first" "no duplic
 assert_contains "$GUARD_HOME/guard.log" "skip restart: alpha (cooldown)" "cooldown skip is logged"
 teardown_case
 
-# ---------------------------------------
-# S4: Discord 接続なしが2回続いたら再起動
-# ---------------------------------------
+# 🌐 S4: Discord 接続なしが2回続いたら再起動
 setup_case "missing Discord connection restarts on the second run"
 set_pm2 "$(proc_json alpha 4242 online "$OLD_UPTIME_MS" 52428800)"
 : >"$STUB_DIR/ss_output.txt"
@@ -148,9 +136,7 @@ assert_contains "$STUB_DIR/posts.log" "確立済み接続" "notification explain
 assert_eq "$(state_field alpha 3)" "0" "connection failure count reset after restart"
 teardown_case
 
-# --------------------------
-# S5: DRY_RUN では対処しない
-# --------------------------
+# 📌 S5: DRY_RUN では対処しない
 setup_case "dry-run records intentions but takes no action"
 set_pm2 "$(proc_json alpha 0 errored "$OLD_UPTIME_MS" 0)"
 : >"$STUB_DIR/ss_output.txt"
@@ -162,9 +148,7 @@ assert_absent "$STUB_DIR/board_posts.log" "status board is skipped in dry-run"
 assert_contains "$GUARD_HOME/guard.log" "DRY-RUN skip status board sync" "board skip is logged"
 teardown_case
 
-# ------------------------------
-# S6: ディスク閾値超過は通知のみ
-# ------------------------------
+# 📨 S6: ディスク閾値超過は通知のみ
 setup_case "disk threshold only notifies"
 set_pm2 "$(proc_json alpha 4242 online "$OLD_UPTIME_MS" 52428800)"
 ss_line 4242 >"$STUB_DIR/ss_output.txt"
@@ -174,9 +158,7 @@ assert_contains "$STUB_DIR/posts.log" "ディスク使用率が 92% です" "dis
 assert_not_contains "$STUB_DIR/calls.log" "pm2 restart" "no restart for a resource alert"
 teardown_case
 
-# ---------------------------------
-# S7: 肥大した pm2 ログは切り捨てる
-# ---------------------------------
+# 📝 S7: 肥大した pm2 ログは切り捨てる
 setup_case "oversized pm2 log is truncated"
 set_pm2 "$(proc_json alpha 4242 online "$OLD_UPTIME_MS" 52428800)"
 ss_line 4242 >"$STUB_DIR/ss_output.txt"
@@ -187,13 +169,9 @@ assert_contains "$STUB_DIR/posts.log" "切り捨てました" "truncation is not
 assert_contains "$GUARD_HOME/guard.log" "truncated oversized log" "truncation is logged"
 teardown_case
 
-# ----------------------------------------
-# S8: 利用者向けお知らせの状態機械 (p1228)
-# ----------------------------------------
+# 🔄 S8: 利用者向けお知らせの状態機械 (p1228)
 setup_case "public notices fire once on failure and once on recovery"
-# ----------------------------------------------------------
-# お知らせタイトルの期待値は guard.sh の固定文面から取り出す
-# ----------------------------------------------------------
+# 📌 お知らせタイトルの期待値は guard.sh の固定文面から取り出す
 DOWN_VV=$(grep DOWN_TITLE= "$ROOT/guard.sh" | grep 読み上げ | head -1 | sed 's/.*DOWN_TITLE="//' | sed 's/"$//')
 UP_VV=$(grep UP_TITLE= "$ROOT/guard.sh" | grep 読み上げ | head -1 | sed 's/.*UP_TITLE="//' | sed 's/"$//')
 DOWN_ANY=$(printf '%s' "$DOWN_VV" | sed 's/読み上げ.*$//')
@@ -202,9 +180,7 @@ printf 'https://example.invalid/public-hook\n' >"$GUARD_HOME/public_webhook.txt"
 set_pm2 "$(proc_json p1228-java 4242 online "$OLD_UPTIME_MS" 52428800),$(proc_json voicevox 5555 online "$OLD_UPTIME_MS" 104857600),$(proc_json llama 6666 online "$OLD_UPTIME_MS" 209715200)"
 ss_line 4242 >"$STUB_DIR/ss_output.txt"
 printf '{"status":"ok"}' >"$STUB_DIR/llama_response.txt"
-# ----------------------------------------
-# vv_response.txt が無い = VOICEVOX 無応答
-# ----------------------------------------
+# 🔊 vv_response.txt が無い = VOICEVOX 無応答
 run_guard SERVER_GUARD_ROLE=p1228
 assert_eq "$(count_occurrences "$STUB_DIR/posts.log" "$DOWN_ANY")" "0" "no public notice on the first failure"
 run_guard SERVER_GUARD_ROLE=p1228
@@ -223,9 +199,7 @@ assert_eq "$(count_occurrences "$STUB_DIR/posts.log" "$UP_ANY")" "1" "recovery n
 assert_eq "$(awk -F '\t' '$1 == "voicevox" { print $2 "," $3}' "$GUARD_HOME/notice_state.tsv")" "0,0" "notice state reset after recovery"
 teardown_case
 
-# ----------------------------
-# S9: ロック中は即座に終了する
-# ----------------------------
+# 🧹 S9: ロック中は即座に終了する
 setup_case "concurrent run exits silently while locked"
 set_pm2 "$(proc_json alpha 4242 online "$OLD_UPTIME_MS" 52428800)"
 ss_line 4242 >"$STUB_DIR/ss_output.txt"

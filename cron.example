@@ -1,9 +1,9 @@
-# /etc/cron.d/server-guard として配置する (chmod 600)
+# 💡 /etc/cron.d/server-guard として配置する (chmod 600)
 # ロールは対象サーバーに合わせてどちらか1行を選ぶ。
 # 導入時は末尾に SERVER_GUARD_DRY_RUN=1 を付けて様子を見ること。
 
-# yanagi (Bot 群)
+# 🤖 yanagi (Bot 群)
 */5 * * * * root /usr/bin/env SERVER_GUARD_ROLE=bots /root/server-guard/guard.sh
 
-# p1228 サーバー (p1228-java / VOICEVOX / ローカルAI)
+# 🔊 p1228 サーバー (p1228-java / VOICEVOX / ローカルAI)
 # */5 * * * * root /usr/bin/env SERVER_GUARD_ROLE=p1228 /root/server-guard/guard.sh
