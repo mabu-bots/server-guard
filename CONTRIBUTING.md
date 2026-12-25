@@ -1,24 +1,25 @@
 # Contributing to server-guard
 
-このプロジェクトは統一開発フローに従います。プルリクエストを
-開く前に読んでください。
+[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+
+This project follows a unified development workflow. Please read this before
+opening a pull request.
 
 ## Development workflow
 
-1. **まず Issue を開く。** すべての変更は Issue から始まります
-   (Issue テンプレートを使用)。目的・作業内容・完了条件を書きます。
-2. **`main` からブランチを作る。** 名前は `<type>/<issue-number>-<slug>`
-   (例: `feat/12-disk-check`, `fix/9-board-dup`, `docs/3-readme`)。
-3. **実装とテスト。** ローカルで `./build.sh` を実行し、構文チェックと
-   スタブテストがすべて通ることを確認します。
-4. **プルリクエストを開く。** PR テンプレートを埋め、`Closes #<number>`
-   で Issue とリンクします。
-5. **"Rebase and merge" でマージ** して `main` の履歴を直線に保ち、
-   ブランチを削除します。
+1. **Open an issue first.** Every change starts with an issue (use the issue
+   templates). Describe the purpose, the planned work, and the definition of done.
+2. **Create a branch from `main`** named `<type>/<issue-number>-<slug>`
+   (e.g. `feat/12-disk-check`, `fix/9-board-dup`, `docs/3-readme`).
+3. **Implement and test.** Run `./build.sh` locally and confirm the syntax
+   checks and stub tests all pass.
+4. **Open a pull request.** Fill in the PR template and link the issue with
+   `Closes #<number>`.
+5. **Merge with "Rebase and merge"** to keep `main` linear, then delete the branch.
 
 ## Commit messages
 
-コミットメッセージは **Conventional Commits (英語の subject)** です。
+Commit messages use **Conventional Commits with English subjects**:
 
 ```
 feat: add swap usage check
@@ -26,19 +27,18 @@ fix: stop duplicate recovery notices
 docs: record the notice state machine in DESIGN.md
 ```
 
-使用する type: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`。
+Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 
 ## Releases
 
-リリースは `main` から切ります。バージョンを上げ、タグ `vX.Y.Z` を
-付け、GitHub Release を公開します (ノートのみ、バイナリは添付しない)。
+Releases are cut from `main`: bump the version, tag `vX.Y.Z`, and publish a
+GitHub Release (notes only, no binaries attached).
 
 ## Notes
 
-- 秘密情報は絶対にコミットしない。Discord Webhook の URL は各サーバーの
-  `webhook.txt` / `public_webhook.txt` (どちらも gitignore 済み・chmod 600)
-  にだけ置きます。
-- 通知文面は利用者・管理者どちら向けも「平易な文面」を原則とし、
-  利用者向けお知らせには専門用語やエラーコードを出しません。
-- 本番サーバーへの反映は、各サーバーの `/root/server-guard/` へ
-  `guard.sh` を配置し直す手順で行います (README の「導入手順」参照)。
+- Never commit secrets. Discord webhook URLs go only in each server's
+  `webhook.txt` / `public_webhook.txt` (both gitignored, chmod 600).
+- Notification wording, for both users and admins, stays plain; user-facing
+  notices contain no jargon or error codes.
+- Production deployment means placing `guard.sh` into each server's
+  `/root/server-guard/` again (see "Installation" in the README).

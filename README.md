@@ -1,123 +1,138 @@
-# server-guard（サーバー内蔵の自己監視・一次対処）
+# server-guard (in-server self-monitoring and first response)
 
-| 項目 | 内容 |
-|---|---|
-| バージョン | 1.1.0 |
-| 状態 | 稼働中 |
-| 稼働先 | 各サーバーの `/root/server-guard/`（cron で5分ごとに実行） |
-| 実装 | Bash（依存は pm2 / python3 / curl など標準コマンドのみ） |
+[English](README.md) | [日本語](README.ja.md)
 
-外部の監視が対応できない時間帯でも、サーバー自身が異常を検知し、
-一次対処と通知を行うための仕組み。2026-11-19 の p1228 Gateway 停滞
-インシデント（pm2 では online のまま無言で機能停止した）を受けて
-追加された。
+## Overview
 
-## 3層の役割分担
+| Item | Details |
+| --- | --- |
+| Version | 1.1.0 |
+| Status | Installed manually per server (the current version is not necessarily running in production) |
+| Install path | `/root/server-guard/` on each server (run by cron every 5 minutes) |
+| Implementation | Bash (depends only on standard commands such as pm2 / python3 / curl) |
 
-| 層 | 担い手 | 役割 |
-|---|---|---|
-| 第1層 | Bot内ウォッチドッグ | READY 停滞を Bot 自身が検知して終了し、pm2 が再起動する |
-| 第2層 | server-guard（このスクリプト） | プロセス停止・Discord 接続の喪失・リソース異常・ログ肥大を5分間隔で検知し、再起動・切り捨て・Discord 通知を行う |
-| 第3層 | 外部の定期監視 | 全体の俯瞰報告と二次対応 |
+A mechanism for a server to detect anomalies itself and take first-response actions and send
+notifications, even at times when external monitoring cannot respond. It was added after the
+2026-11-19 p1228 Gateway stall incident, where a bot silently stopped working while pm2 still
+reported it as online.
 
-## 検知と対処
+## Three-layer division of roles
 
-| 検知 | 条件 | 対処 |
-|---|---|---|
-| プロセス停止 | pm2 の状態が online でない | `pm2 restart`（同一プロセスは30分に1回まで） |
-| Discord 接続の喪失 | 確立済み接続（:443）が2回連続（≒10分）で確認できない | `pm2 restart`。起動後3分間は対象外 |
-| ディスク逼迫 | 使用率85%以上 | 通知のみ |
-| メモリ逼迫 | 空き10%未満 | 通知のみ |
-| スワップ逼迫 | 使用率50%以上 | 通知のみ |
-| ログ肥大 | pm2 ログが200MB超 | その場で切り捨て＋通知 |
-| VOICEVOX / ローカルAI 無応答 | p1228 ロールのみ。`/version` / `/health` の応答確認 | 該当プロセスを再起動 |
+| Layer | Owner | Role |
+| --- | --- | --- |
+| Layer 1 | In-bot watchdog | The bot itself detects a READY stall and exits; pm2 restarts it |
+| Layer 2 | server-guard (this script) | Detects process stops, lost Discord connections, resource pressure, and log bloat every 5 minutes, and restarts, truncates, and notifies via Discord |
+| Layer 3 | External periodic monitoring | Overall reporting and second-line response |
 
-- voicevox / llama は Discord 接続を持たないため接続チェックの対象外。
-- `ignore.txt` にプロセス名を書くと、そのプロセスは監視対象外になる
-  （意図的に止めているもの用）。
-- 正常時は通知しない。異常・対処があったときだけ管理者向け Webhook
-  へ通知し、あわせてステータスボードを更新する。
+## Detection and response
 
-## 環境変数
+| Detection | Condition | Response |
+| --- | --- | --- |
+| Process stopped | pm2 status is not online | `pm2 restart` (at most once per 30 minutes per process) |
+| Discord connection lost | No established connection (:443) on 2 consecutive checks (≈10 minutes) | `pm2 restart`; exempt for the first 3 minutes after startup |
+| Disk pressure | Usage at or above 85% | Notify only |
+| Memory pressure | Free memory below 10% | Notify only |
+| Swap pressure | Usage at or above 50% | Notify only |
+| Log bloat | pm2 log over 200 MB | Truncate on the spot and notify |
+| VOICEVOX / local AI unresponsive | `p1228` role only; checks `/version` / `/health` responses | Restart the affected process |
 
-| 変数 | 既定値 | 説明 |
-|---|---|---|
-| `SERVER_GUARD_ROLE` | `bots` | ロール切替。`p1228` で VOICEVOX / ローカルAI の応答確認と利用者向けお知らせが有効になる |
-| `SERVER_GUARD_DRY_RUN` | `0` | `1` で対処を実行せず、guard.log と通知への記録だけにする |
-| `SERVER_GUARD_DIR` | `/root/server-guard` | 配置ディレクトリ |
-| `SERVER_GUARD_NOTICE_FAIL_RUNS` | `2` | 利用者向けお知らせを出すまでの連続失敗回数（5分間隔で2回≒10分） |
-| `SERVER_GUARD_DISK_ALERT_PCT` | `85` | ディスク使用率の通知閾値（%） |
-| `SERVER_GUARD_MEM_ALERT_PCT` | `10` | メモリ空き率の通知閾値（%） |
-| `SERVER_GUARD_SWAP_ALERT_PCT` | `50` | スワップ使用率の通知閾値（%） |
-| `SERVER_GUARD_PM2_LOG_DIR` | `/root/.pm2/logs` | 肥大チェックの対象ディレクトリ |
-| `SERVER_GUARD_BIN_DIR` | （なし） | 設定時のみ PATH の先頭に足す。テスト用シーム |
+- voicevox / llama have no Discord connection, so they are exempt from the connection check.
+- Writing a process name in `ignore.txt` excludes it from monitoring (for processes stopped
+  intentionally).
+- Nothing is notified while everything is normal. Only on anomalies or actions does it notify
+  the admin webhook and update the status board.
 
-## ファイル
+## Configuration
 
-| ファイル | 種別 | 説明 |
-|---|---|---|
-| `guard.sh` | 本体 | 監視スクリプト |
-| `cron.example` | 設定例 | `/etc/cron.d/server-guard` の雛形 |
-| `webhook.txt.example` | 設定例 | 管理者向け Webhook URL の置き方の例 |
-| `public_webhook.txt.example` | 設定例 | 利用者向け Webhook URL の置き方の例 |
-| `webhook.txt` | 実行時（gitignore） | 管理者向け Discord Webhook の URL。chmod 600 |
-| `public_webhook.txt` | 実行時（gitignore） | 利用者向け Discord Webhook の URL。chmod 600。無ければお知らせ無効 |
-| `state.tsv` | 実行時（gitignore） | プロセスごとの最終再起動時刻と接続なし連続回数 |
-| `notice_state.tsv` | 実行時（gitignore） | 利用者向けお知らせの連続失敗回数と通知済みフラグ |
-| `guard.log` | 実行時（gitignore） | 実行ログ（正常時もここにだけ残る） |
-| `guard.lock` | 実行時（gitignore） | 多重起動防止のロックファイル |
-| `board_message_id` | 実行時（gitignore） | 現在のステータスボードのメッセージ ID |
-| `ignore.txt` | 実行時（gitignore） | 監視対象外プロセス名の一覧（任意） |
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SERVER_GUARD_ROLE` | `bots` | Role switch. `p1228` enables VOICEVOX / local AI response checks and user-facing notices |
+| `SERVER_GUARD_DRY_RUN` | `0` | `1` records to guard.log and notifications without taking action |
+| `SERVER_GUARD_DIR` | `/root/server-guard` | Install directory |
+| `SERVER_GUARD_NOTICE_FAIL_RUNS` | `2` | Consecutive failures before a user-facing notice (2 checks at 5-minute intervals ≈ 10 minutes) |
+| `SERVER_GUARD_DISK_ALERT_PCT` | `85` | Disk usage notification threshold (%) |
+| `SERVER_GUARD_MEM_ALERT_PCT` | `10` | Free-memory notification threshold (%) |
+| `SERVER_GUARD_SWAP_ALERT_PCT` | `50` | Swap usage notification threshold (%) |
+| `SERVER_GUARD_PM2_LOG_DIR` | `/root/.pm2/logs` | Directory checked for log bloat |
+| `SERVER_GUARD_BIN_DIR` | (none) | Prepended to PATH only when set; a test seam |
 
-## ステータスボード
+## Files
 
-監視チャンネルに1サーバー1枚の「ステータスボード」を置き、ガードが
-5分ごとに「新規投稿してから前回のボードを削除する」ことで、ボードが
-常にチャンネルの最下部に来るように保つ。
+| File | Kind | Description |
+| --- | --- | --- |
+| `guard.sh` | Main script | The monitoring script |
+| `cron.example` | Example config | Template for `/etc/cron.d/server-guard` |
+| `webhook.txt.example` | Example config | How to place the admin webhook URL |
+| `public_webhook.txt.example` | Example config | How to place the user-facing webhook URL |
+| `webhook.txt` | Runtime (gitignored) | Admin Discord webhook URL; chmod 600 |
+| `public_webhook.txt` | Runtime (gitignored) | User-facing Discord webhook URL; chmod 600. Notices are disabled if absent |
+| `state.tsv` | Runtime (gitignored) | Per-process last restart time and consecutive no-connection count |
+| `notice_state.tsv` | Runtime (gitignored) | Consecutive failure counts and notified flags for user-facing notices |
+| `guard.log` | Runtime (gitignored) | Execution log (the only place normal runs are recorded) |
+| `guard.lock` | Runtime (gitignored) | Lock file preventing concurrent runs |
+| `board_message_id` | Runtime (gitignored) | Message ID of the current status board |
+| `ignore.txt` | Runtime (gitignored) | Process names excluded from monitoring (optional) |
 
-- 内容: 全プロセスの状態とメモリ使用量、ディスク/メモリ空き、
-  最終確認時刻。色は 正常=緑 / 閾値超過=橙 / プロセス停止等=赤。
-- Webhook 投稿（`?wait=true`）で新しいメッセージ ID を取得し、
-  `board_message_id` に保存する。次回は投稿後に前回の ID を削除する。
-  削除に失敗しても次回に持ち越すため、ボードが増え続けることはない。
-- 異常の通知はボードとは別に新規投稿する。
-- 編集（上書き）方式との違い: ボードが常に最下部に来る代わりに、
-  5分ごとに新規投稿としてチャンネルの未読が付く。Webhook では
-  メッセージのピン留めはできないため、監視専用チャンネルの
-  運用が前提になる。
+## Status board
 
-## 利用者向けお知らせ（速報文面、任意・p1228 のみ）
+One status board per server is kept in the monitoring channel. Every 5 minutes the guard posts
+a new board and then deletes the previous one, so the board always sits at the bottom of the
+channel.
 
-監視用通知とは別に、サーバーの利用者が見られるチャンネルへ
-「何が使えないか」だけを平易な文面で知らせる仕組み。
+- Contents: every process's status and memory usage, free disk/memory, and the last check
+  time. Colors: green = normal, orange = threshold exceeded, red = process stopped, etc.
+- The webhook post (`?wait=true`) returns the new message ID, saved to `board_message_id`;
+  the previous ID is deleted after posting. If deletion fails it is carried over to the next
+  run, so boards never accumulate.
+- Anomaly notifications are posted separately from the board.
+- Compared with editing in place: the board always stays at the bottom, but a new post every
+  5 minutes marks the channel unread. Webhooks cannot pin messages, so a dedicated monitoring
+  channel is assumed.
 
-- 設定: `public_webhook.txt` に利用者向けチャンネルの Webhook URL を
-  置く（chmod 600）。無ければ無効。
-- 対象の機能: Bot 本体（星燈・言ノ葉・紡言）/ 読み上げ（VOICEVOX）/
-  AI 機能（llama）の3つ。文面は固定で、エラーコードや技術情報は
-  一切出さない（例: 「【不具合のお知らせ】読み上げが使えません」）。
-- 出し方: 自動対処で短時間に直る障害は出さない。5分間隔の
-  チェックで2回連続（≒10分）失敗したら1回だけ出し、復旧したら
-  復旧のお知らせを1回だけ出す。状態は `notice_state.tsv` に保持する。
-- サーバー自体が落ちた場合はこのスクリプトも止まるため、その
-  ケースの速報は第3層（外部の定期監視）が同じ文面で担当する。
+## User-facing notices (optional, `p1228` role only)
 
-## 導入手順
+Separate from monitoring notifications, this tells users in a channel they can see, in plain
+language, only what is unavailable.
 
-1. `guard.sh` を対象サーバーの `/root/server-guard/` に配置し、
-   `webhook.txt` に監視用 Webhook URL を置く（chmod 600）。
-2. `cron.example` を `/etc/cron.d/server-guard` に配置し、ロールを
-   対象サーバーに合わせて選ぶ。
-3. まず `SERVER_GUARD_DRY_RUN=1` で数サイクル回し、guard.log の
-   「would restart」等の誤検知がないことを確認する。
-4. 問題なければ dry-run を外して本番有効化する。
-5. 有効化後は外部の定期監視の報告と突き合わせて運用する。
+- Setup: put the user-facing channel's webhook URL in `public_webhook.txt` (chmod 600).
+  Disabled if absent.
+- Covered features: the bots themselves (星燈・言ノ葉・紡言), text-to-speech (VOICEVOX), and
+  AI features (llama). Messages use a fixed three-field format — time of occurrence, scope of
+  impact, and response status — with no error codes or technical details. The time of
+  occurrence is the first failure detection time in Japan time, and the recovery notice shows
+  the same occurrence time plus the recovery time.
+- Timing: incidents fixed quickly by automatic response are not announced. After 2 consecutive
+  failed checks at 5-minute intervals (≈10 minutes), one notice is posted; when service
+  recovers, one recovery notice is posted. State is kept in `notice_state.tsv`.
+- If the server itself goes down, this script stops too, so layer 3 (external periodic
+  monitoring) covers that case with the same wording.
 
-## 開発
+## Installation
 
-- `./build.sh` で構文チェック（`bash -n`、あれば shellcheck）と
-  スタブテストを一括実行する。
-- テストは `tests/` にあり、pm2 / ss / curl などをスタブに差し替えて
-  guard.sh の状態機械（再起動クールダウン、接続喪失の2回判定、
-  お知らせの障害・復旧の各1回だけ通知など）を検証する。
-- 判断記録は [DESIGN.md](DESIGN.md) にある。
+1. Place `guard.sh` in `/root/server-guard/` on the target server and put the monitoring
+   webhook URL in `webhook.txt` (chmod 600).
+2. Place `cron.example` at `/etc/cron.d/server-guard`, choosing the role for that server.
+3. First run several cycles with `SERVER_GUARD_DRY_RUN=1` and check guard.log for false
+   positives such as "would restart".
+4. If all looks good, remove dry-run to enable it for real.
+5. After enabling, cross-check against the external periodic monitoring reports.
+
+## Development and testing
+
+- `./build.sh` runs syntax checks (`bash -n`, plus shellcheck if available) and the stub
+  tests together.
+- Tests live in `tests/` and stub out pm2 / ss / curl etc. to verify guard.sh's state machine
+  (restart cooldown, the 2-check connection-loss rule, exactly-one outage and recovery
+  notices, and so on).
+- Design decisions are recorded in [DESIGN.md](DESIGN.md) (in Japanese).
+
+## License
+
+MIT License ([LICENSE](LICENSE)).
+
+## Related documents
+
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Changelog](CHANGELOG.md) (in Japanese)
+- [Design record](DESIGN.md) (in Japanese)
