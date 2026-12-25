@@ -1,3 +1,4 @@
+# 📌 Dependabot（週次、minor/patchはグループ化、majorは個別PR）
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +9,10 @@ updates:
       time: "09:00"
       timezone: Asia/Tokyo
     open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch

@@ -43,6 +43,27 @@ GitHub Release (notes only, no binaries attached).
 - Production deployment means placing `guard.sh` into each server's
   `/root/server-guard/` again (see "Installation" in the README).
 
+## Dependency updates
+
+- This repository has no package manifest and no lockfile: the runtime
+  depends only on system tools (bash, curl, python3, and pm2 on the
+  monitored host). There is therefore no dependency tree for a CI
+  audit to read; CI instead runs shellcheck, the secret scan, and the
+  test suite via `build.sh`.
+- If a package manifest is ever added, commit its lockfile, install in
+  CI with the lockfile-exact command (for example `npm ci`), and add a
+  CI audit step that fails on high or critical advisories in the same
+  change. Never add an unaudited dependency tree.
+- Dependabot checks GitHub Actions weekly. Minor and patch updates are
+  grouped into one pull request; major updates arrive as separate pull
+  requests and need a manual review of breaking changes.
+- To update manually: create a branch, make the change, run
+  `./build.sh`, and record the change under `## [Unreleased]` in
+  `CHANGELOG.md`.
+- Rollback: revert the update commit and re-run `./build.sh`.
+  Redeploying or restarting production is a separate step that needs
+  explicit approval.
+
 ## Issues and pull requests
 
 - Create one issue per small topic. Split large work into small topics,
