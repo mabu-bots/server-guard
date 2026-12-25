@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - README・CONTRIBUTING・SECURITY を英日二本立てにした（英語が既定、日本語は `.ja.md`）。
+- CIをUbuntu 22.04/24.04のマトリクス化し、shellcheckをCIでは必須化（無い環境で静的解析を黙って飛ばさない）。秘密情報スキャン（検出値は表示せず場所と種別のみ）・VERSION形式検証・テスト0件ガードを追加
+- Releaseはbuild.shの検証（構文・静的解析・テスト）とタグ／VERSION一致・CHANGELOG節の検証を通ってから公開するよう変更（従来は無検証）。書き込み権限はReleaseジョブのみに限定
 
 ## v1.1.0（2026-12-24）
 

@@ -1,3 +1,4 @@
+# 📌 CI（対応Ubuntu版のマトリクスで構文・静的解析・テストを検証する）
 name: CI
 
 on:
@@ -9,17 +10,31 @@ on:
 permissions:
   contents: read
 
+# 💡 キャンセルはPRのみ。mainへのpushは最後まで検証する
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    strategy:
+      # 💡 1件失敗しても残りの組み合わせの結果を見られるようにする
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # 🔐 秘密情報スキャン（検出値はログへ出さず場所と種別のみ。1回だけ）
+      - name: 秘密情報スキャン
+        if: matrix.os == 'ubuntu-24.04'
+        run: python3 scripts/check-secrets.py
+      # 🧪 shellcheckが無い環境で静的解析を黙って飛ばさない
       - name: 構文チェックとテスト (build.sh)
+        env:
+          REQUIRE_SHELLCHECK: "1"
         run: ./build.sh

@@ -6,7 +6,7 @@
 #
 # 🧪 使い方: ./tests/run_tests.sh   (build.sh からも呼ばれる)
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD"
 
 ASSERTIONS=0
@@ -107,8 +107,8 @@ assert_contains "$STUB_DIR/calls.log" "pm2 restart alpha" "restart attempted for
 assert_contains "$STUB_DIR/posts.log" "再起動しました" "admin notification mentions the restart"
 assert_contains "$STUB_DIR/posts.log" "server-guard 通知" "admin notification has the guard title"
 lr="$(state_field alpha 2)"
-[ -n "$lr" ] && [ "$lr" != "0" ]
-ok $? "last restart time recorded in state.tsv"
+if [ -n "$lr" ] && [ "$lr" != "0" ]; then lr_ok=0; else lr_ok=1; fi
+ok "$lr_ok" "last restart time recorded in state.tsv"
 teardown_case
 
 # 📨 S3: 停止が続いても再通知しない (クールダウン)
@@ -214,4 +214,5 @@ teardown_case
 
 echo
 echo "scenarios: $SCENARIOS, assertions: $ASSERTIONS, failures: $FAILURES"
-[ "$FAILURES" = "0" ]
+# 🧪 テスト0件のまま成功扱いになるのを防ぐ
+[ "$SCENARIOS" -gt 0 ] && [ "$ASSERTIONS" -gt 0 ] && [ "$FAILURES" = "0" ]
