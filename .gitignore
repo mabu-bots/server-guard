@@ -10,3 +10,5 @@ guard.lock
 board_message_id
 ignore.txt
 *.tmp
+*.log
+.DS_Store
