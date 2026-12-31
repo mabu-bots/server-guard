@@ -132,7 +132,7 @@ MIT License ([LICENSE](LICENSE)).
 
 ## Related documents
 
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.en.md)
+- [Security policy](SECURITY.en.md)
 - [Changelog](CHANGELOG.md) (in Japanese)
 - [Design record](DESIGN.md) (in Japanese)

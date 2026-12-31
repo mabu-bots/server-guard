@@ -1,25 +1,26 @@
-# Contributing to server-guard
+# 貢献ガイド
 
-[English](CONTRIBUTING.md) | [日本語](CONTRIBUTING.ja.md)
+[English](CONTRIBUTING.en.md) | [日本語](CONTRIBUTING.md)
 
-This project follows a unified development workflow. Please read this before
-opening a pull request.
+このプロジェクトは統一開発フローに従います。プルリクエストを
+開く前に読んでください。
 
-## Development workflow
+## 開発の流れ
 
-1. **Open an issue first.** Every change starts with an issue (use the issue
-   templates). Describe the purpose, the planned work, and the definition of done.
-2. **Create a branch from `main`** named `<type>/<issue-number>-<slug>`
-   (e.g. `feat/12-disk-check`, `fix/9-board-dup`, `docs/3-readme`).
-3. **Implement and test.** Run `./build.sh` locally and confirm the syntax
-   checks and stub tests all pass.
-4. **Open a pull request.** Fill in the PR template and link the issue with
-   `Closes #<number>`.
-5. **Merge with "Rebase and merge"** to keep `main` linear, then delete the branch.
+1. **まず Issue を開く。** すべての変更は Issue から始まります
+   (Issue テンプレートを使用)。目的・作業内容・完了条件を書きます。
+2. **`main` からブランチを作る。** 名前は `<type>/<issue-number>-<slug>`
+   (例: `feat/12-disk-check`, `fix/9-board-dup`, `docs/3-readme`)。
+3. **実装とテスト。** ローカルで `./build.sh` を実行し、構文チェックと
+   スタブテストがすべて通ることを確認します。
+4. **プルリクエストを開く。** PR テンプレートを埋め、`Closes #<number>`
+   で Issue とリンクします。
+5. **"Rebase and merge" でマージ** して `main` の履歴を直線に保ち、
+   ブランチを削除します。
 
-## Commit messages
+## コミットメッセージ
 
-Commit messages use **Conventional Commits with English subjects**:
+コミットメッセージは **Conventional Commits (英語の subject)** です。
 
 ```
 feat: add swap usage check
@@ -27,61 +28,59 @@ fix: stop duplicate recovery notices
 docs: record the notice state machine in DESIGN.md
 ```
 
-Types in use: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
+使用する type: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`。
 
-## Releases
+## リリース
 
-Releases are cut from `main`: bump the version, tag `vX.Y.Z`, and publish a
-GitHub Release (notes only, no binaries attached).
+リリースは `main` から切ります。バージョンを上げ、タグ `vX.Y.Z` を
+付け、GitHub Release を公開します (ノートのみ、バイナリは添付しない)。
 
-## Notes
+## 注意
 
-- Never commit secrets. Discord webhook URLs go only in each server's
-  `webhook.txt` / `public_webhook.txt` (both gitignored, chmod 600).
-- Notification wording, for both users and admins, stays plain; user-facing
-  notices contain no jargon or error codes.
-- Production deployment means placing `guard.sh` into each server's
-  `/root/server-guard/` again (see "Installation" in the README).
+- 秘密情報は絶対にコミットしない。Discord Webhook の URL は各サーバーの
+  `webhook.txt` / `public_webhook.txt` (どちらも gitignore 済み・chmod 600)
+  にだけ置きます。
+- 通知文面は利用者・管理者どちら向けも「平易な文面」を原則とし、
+  利用者向けお知らせには専門用語やエラーコードを出しません。
+- 本番サーバーへの反映は、各サーバーの `/root/server-guard/` へ
+  `guard.sh` を配置し直す手順で行います (README の「導入手順」参照)。
 
-## Dependency updates
+## 依存関係の更新
 
-- This repository has no package manifest and no lockfile: the runtime
-  depends only on system tools (bash, curl, python3, and pm2 on the
-  monitored host). There is therefore no dependency tree for a CI
-  audit to read; CI instead runs shellcheck, the secret scan, and the
-  test suite via `build.sh`.
-- If a package manifest is ever added, commit its lockfile, install in
-  CI with the lockfile-exact command (for example `npm ci`), and add a
-  CI audit step that fails on high or critical advisories in the same
-  change. Never add an unaudited dependency tree.
-- Dependabot checks GitHub Actions weekly. Minor and patch updates are
-  grouped into one pull request; major updates arrive as separate pull
-  requests and need a manual review of breaking changes.
-- To update manually: create a branch, make the change, run
-  `./build.sh`, and record the change under `## [Unreleased]` in
-  `CHANGELOG.md`.
-- Rollback: revert the update commit and re-run `./build.sh`.
-  Redeploying or restarting production is a separate step that needs
-  explicit approval.
+- このリポジトリにはパッケージ定義もロックファイルもなく、実行時は
+  システムツール（bash、curl、python3、監視先ホストの pm2）のみに
+  依存する。そのため CI 監査が読む依存ツリーはなく、CI では代わりに
+  `build.sh` 経由で shellcheck・秘密情報スキャン・テストを実行する。
+- 将来パッケージ定義を追加する場合は、ロックファイルをコミットし、
+  CI ではロック一致インストール（例: `npm ci`）を使い、high 以上の
+  脆弱性で失敗する CI 監査ステップを同じ変更で追加すること。
+  監査のない依存ツリーを追加しないこと。
+- Dependabot が GitHub Actions を週次で確認する。minor/patch 更新は
+  1つの PR にグループ化され、major 更新は個別 PR になるため、
+  破壊的変更を手作業で確認すること。
+- 手作業で更新する場合は、ブランチを作成して変更し、`./build.sh` を
+  実行し、`CHANGELOG.md` の `## [Unreleased]` へ記録すること。
+- 戻し手順: 更新コミットを revert して `./build.sh` を再実行する
+  こと。本番への再配置・再起動は明示的な承認が要る別手順とする。
 
-## Issues and pull requests
+## イシューとプルリクエスト
 
-- Create one issue per small topic. Split large work into small topics,
-  open an issue for each, and link the child issues from the parent issue,
-  which keeps only the overall picture.
-- As work progresses, add memo comments to the issue at each milestone:
-  progress, decisions and their reasons, verification results, and
-  remaining work. Before closing an issue, comment the outcome (commits,
-  tests/CI, anything unverified) so the issue alone tells the story.
-- Use the issue templates (bug report / feature request / task).
-  Labels: type `bug` / `enhancement` / `task` / `documentation`,
-  priority `priority: high` / `priority: low`,
-  state `blocked` / `needs decision`.
-- Keep pull requests small and scoped to one issue; link it with
-  `Closes #<number>`. Write verification results in the pull request
-  and merge only with CI green.
-- Commit messages are in English
-  [Conventional Commits](https://www.conventionalcommits.org/) format
-  and commits are GPG-signed.
-- Never write secrets or personal information in issues or pull
-  requests; mask them first.
+- イシューは小さい話題ごとに一つ作成してください。大きな作業は
+  小さい話題へ分けてイシューを切り、親イシューには子イシューへの
+  リンクと全体像だけを残してください。
+- 作業の節目ごとに、進捗・判断と理由・検証結果・残件をメモとして
+  イシューへコメントでまとめて追加してください。イシューを閉じる前に
+  結果（コミット、テスト・CI、未確認事項）をコメントし、イシューだけ
+  読めば経緯が追える形にしてください。
+- イシューテンプレート（バグ報告 / 機能要望 / 作業）を使ってください。
+  ラベルは種類 `bug` / `enhancement` / `task` / `documentation`、
+  優先度 `priority: high` / `priority: low`、
+  状態 `blocked` / `needs decision` です。
+- Pull Request は小さく、1イシューの範囲に絞り、`Closes #<番号>` で
+  イシューと連携してください。検証結果を書き、CI が緑のときだけ
+  マージしてください。
+- コミットメッセージは英語の
+  [Conventional Commits](https://www.conventionalcommits.org/) 形式で、
+  コミットには GPG 署名を付けてください。
+- 秘密情報や個人情報をイシュー・Pull Request に書かないでください。
+  伏せてから貼ってください。

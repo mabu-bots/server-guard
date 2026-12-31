@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ドキュメントを日本語正本へ統一した: `CONTRIBUTING.md`・`SECURITY.md` は日本語版を正本ファイル名、英語版を `.en.md` とし、言語切替・参照リンクを更新した（旧 `.ja.md` は廃止）
+
 - READMEを日本語正本へ統一した: 日本語版を `README.md`、英語版を `README.en.md` とし、言語切替リンクを更新した（旧 `README.ja.md` は廃止）
 
 - 依存関係の安定化機構を追加: Dependabotは週次でGitHub Actionsのminor/patchをグループ化・majorは個別PRとし、パッケージ依存がないためCI依存監査の対象がないことと将来の依存追加時の監査追加条件、更新・戻し手順をCONTRIBUTINGへ明記した

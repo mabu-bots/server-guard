@@ -134,7 +134,7 @@ MIT License（[LICENSE](LICENSE)）。
 
 ## 関連文書
 
-- [貢献ガイド](CONTRIBUTING.ja.md)
-- [セキュリティポリシー](SECURITY.ja.md)
+- [貢献ガイド](CONTRIBUTING.md)
+- [セキュリティポリシー](SECURITY.md)
 - [変更履歴](CHANGELOG.md)
 - [設計判断の記録](DESIGN.md)（日本語）
