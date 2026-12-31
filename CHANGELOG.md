@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- READMEを日本語正本へ統一した: 日本語版を `README.md`、英語版を `README.en.md` とし、言語切替リンクを更新した（旧 `README.ja.md` は廃止）
+
 - 依存関係の安定化機構を追加: Dependabotは週次でGitHub Actionsのminor/patchをグループ化・majorは個別PRとし、パッケージ依存がないためCI依存監査の対象がないことと将来の依存追加時の監査追加条件、更新・戻し手順をCONTRIBUTINGへ明記した
 
 - イシューフォーム・PRテンプレートの表記を英日併記の統一形へそろえた。あわせて空イシューを無効化した（リポジトリ固有項目は保持）
